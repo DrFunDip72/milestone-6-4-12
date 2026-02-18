@@ -6,7 +6,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/api";
 
 const USER_ID_KEY = "utah-nexus-user-id";
 
@@ -41,13 +41,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setIsLoading(true);
-    const { data, error } = await supabase
-      .from("User")
-      .select("user_id, name, email, county_id")
-      .eq("user_id", userId)
-      .maybeSingle();
+    let data: AuthUser | null = null;
+    try {
+      const profile = await api.getProfile(userId);
+      data = {
+        user_id: profile.user_id,
+        name: profile.name,
+        email: profile.email,
+        county_id: profile.county_id,
+      };
+    } catch {
+      data = null;
+    }
 
-    if (error || !data) {
+    if (!data) {
       localStorage.removeItem(USER_ID_KEY);
       setUser(null);
       setIsLoading(false);

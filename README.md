@@ -1,6 +1,6 @@
 # Utah Nexus
 
-Repository layout: `frontend/` (React app), `backend/` (Supabase), `db/` (schema and seed SQL).
+Repository layout: `frontend/` (React app), `backend/` (Express API), `db/` (schema and seed SQL).
 
 ## App Summary
 
@@ -11,10 +11,10 @@ Utah residents often receive fragmented, sometimes biased local news from multip
 | Layer | Technology |
 |-------|------------|
 | **Frontend** | React 19, Vite 7, TypeScript 5.9, Tailwind CSS, Radix UI, React Router |
-| **Backend** | Supabase (PostgREST API) |
+| **Backend** | Express (Node.js), talks to Supabase for data |
 | **Database** | PostgreSQL (hosted on Supabase) |
 | **Authentication** | Email/password stored in User table, session in localStorage |
-| **External Services** | Supabase |
+| **External Services** | Supabase (database only; frontend does not call Supabase directly) |
 
 ## Architecture Diagram
 
@@ -24,15 +24,18 @@ flowchart LR
         User[User]
         Frontend[React Frontend]
     end
-    
+
+    subgraph Backend
+        API[Express API]
+    end
+
     subgraph Supabase
-        API[PostgREST API]
         DB[(PostgreSQL)]
     end
-    
+
     User -->|HTTPS| Frontend
     Frontend -->|REST/HTTPS| API
-    API -->|SQL| DB
+    API -->|Supabase client| DB
 ```
 
 ## Prerequisites
@@ -53,49 +56,70 @@ npm -v    # 9.x or higher
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git
-   cd YOUR_REPO
+   git clone https://github.com/DrFunDip72/milestone-6-4-12.git
+   cd milestone-6-4-12
    ```
 
-   Replace with your team’s repo URL.
-
-2. **Install dependencies**
-
-   ```bash
-   cd frontend
-   npm install
-   ```
-
-3. **Create Supabase project** (if not already done)
+2. **Create Supabase project** (if not already done)
 
    - Go to [Supabase Dashboard](https://supabase.com/dashboard)
    - Create a new project
    - Note your project URL and anon (public) key
 
-4. **Configure environment variables**
+3. **Create the database**
+
+   - In Supabase Dashboard, go to **SQL Editor**
+   - Run the contents of `db/01_schema.sql` (creates tables)
+   - Run the contents of `db/02_seed.sql` (populates sample data)
+   - Run the contents of `db/03_fix-rls-and-county.sql` (enables Sign Up and County lookups)
+   - If you use guest users, run `db/04_migration-allow-guest.sql`
+
+4. **Backend (Express API)**
+
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env
+   ```
+
+   Edit `backend/.env` and set:
+
+   ```
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_ANON_KEY=your_anon_key
+   PORT=3001
+   ```
+
+5. **Frontend**
 
    ```bash
    cd frontend
+   npm install
    cp .env.example .env
    ```
 
    Edit `frontend/.env` and set:
 
    ```
-   VITE_SUPABASE_URL=https://your-project.supabase.co
-   VITE_SUPABASE_ANON_KEY=your_anon_key
+   VITE_API_URL=http://localhost:3001
    ```
 
-5. **Create the database**
-
-   - In Supabase Dashboard, go to **SQL Editor**
-   - Run the contents of `db/01_schema.sql` (creates tables)
-   - Run the contents of `db/02_seed.sql` (populates sample data)
-   - Run the contents of `db/03_fix-rls-and-county.sql` (enables Sign Up and County lookups)
+   (Use the same port as `PORT` in the backend.)
 
 ## Running the Application
 
-Start the frontend (Supabase serves as the backend; no separate server to run):
+Start the **backend** first, then the frontend.
+
+**Terminal 1 — Backend**
+
+```bash
+cd backend
+npm run dev
+```
+
+Backend runs at [http://localhost:3001](http://localhost:3001).
+
+**Terminal 2 — Frontend**
 
 ```bash
 cd frontend
@@ -106,7 +130,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ## Verifying the Vertical Slice
 
-The **Sign Up** and **Profile Save Changes** flow demonstrates the full backend: frontend connects to the backend (Supabase), updates the database, and reflects changes in the UI.
+The **Sign Up** and **Profile Save Changes** flow demonstrates the full stack: frontend → backend API → Supabase → UI.
 
 1. Click **Sign Up** in the header.
 2. Fill in First Name, Surname, Email, Password, and County; click **Sign Up** — you should be redirected to Profile.
@@ -116,36 +140,13 @@ The **Sign Up** and **Profile Save Changes** flow demonstrates the full backend:
 6. Edit a field (e.g., Name) and click **Save Changes**.
 7. **Verify persistence:** Refresh the page — your changes should still be visible.
 
-This confirms: connect to backend → update database → return updated value → show updated value in UI → change persists after refresh.
+This confirms: frontend → backend API → Supabase → return updated value → show in UI → change persists after refresh.
 
 ---
 
-## Pushing to a new GitHub repo
+## Repo
 
-1. Create a new repository on GitHub (e.g. **utah-nexus** or **401-Milestone-6**). Do not add a README, .gitignore, or license (the project already has them).
-2. Add collaborators: **Settings → Collaborators → Add people** (invite your team and **taforlauracutler**).
-3. From your project root (the folder containing `frontend/`, `backend/`, and `db/`):
+- **Clone:** `https://github.com/DrFunDip72/milestone-6-4-12.git`
+- **README:** [https://github.com/DrFunDip72/milestone-6-4-12/blob/main/README.md](https://github.com/DrFunDip72/milestone-6-4-12/blob/main/README.md)
 
-   **If you already have a git repo** (e.g. from this project):
-
-   ```bash
-   git remote set-url origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
-   git add .
-   git status
-   git commit -m "Backend foundation: db, Sign Up, Profile, README"
-   git push -u origin main
-   ```
-
-   **If you do not have git yet:**
-
-   ```bash
-   git init
-   git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
-   git add .
-   git commit -m "Backend foundation: db, Sign Up, Profile, README"
-   git branch -M main
-   git push -u origin main
-   ```
-
-   Replace `YOUR_USERNAME/YOUR_REPO` with your GitHub username and repo name.
-4. **Deliverable:** Share the repo with **taforlauracutler** and paste the link to this README in your submission (e.g. `https://github.com/YourOrg/your-repo/blob/main/README.md`).
+Add collaborators under **Settings** → **Collaborators** (e.g. invite your team and **taforlauracutler**). **Deliverable:** Share the repo and paste the README link in your submission.

@@ -15,15 +15,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { UTAH_COUNTIES } from "@/data/mockData";
-import { supabase } from "@/lib/supabase";
-
-interface UserProfile {
-  user_id: string;
-  name: string | null;
-  email: string | null;
-  dob: string | null;
-  county_id: number | null;
-}
+import { api } from "@/lib/api";
 
 export function Profile() {
   const [name, setName] = useState("");
@@ -51,33 +43,17 @@ export function Profile() {
     }
 
     const fetchProfile = async () => {
-      const { data, error } = await supabase
-        .from("User")
-        .select("user_id, name, email, dob, county_id")
-        .eq("user_id", user.user_id)
-        .maybeSingle();
-
-      if (error) {
-        console.error("Failed to fetch profile:", error);
-        setLoading(false);
-        return;
-      }
-
-      const profile = data as UserProfile | null;
-      if (profile) {
+      try {
+        const profile = await api.getProfile(user.user_id);
         setName(profile.name ?? "");
         setEmail(profile.email ?? "");
         setDob(profile.dob ?? "");
-        if (profile.county_id) {
-          const { data: countyData } = await supabase
-            .from("county")
-            .select("county_name")
-            .eq("county_id", profile.county_id)
-            .single();
-          setCounty(countyData?.county_name ?? "");
-        }
+        setCounty(profile.county_name ?? "");
+      } catch (err) {
+        console.error("Failed to fetch profile:", err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchProfile();
@@ -90,33 +66,13 @@ export function Profile() {
     setSaving(true);
 
     try {
-      let countyId: number | null = null;
-      if (county) {
-        const { data: countyData } = await supabase
-          .from("county")
-          .select("county_id")
-          .eq("county_name", county)
-          .maybeSingle();
-        countyId = countyData?.county_id ?? null;
-      }
-
-      const updates: Record<string, unknown> = {
-        name: name || null,
-        email: email || null,
-        dob: dob || null,
-        county_id: countyId,
-        updated_at: new Date().toISOString(),
-      };
-      if (password) updates.password = password;
-
-      const { data, error } = await supabase
-        .from("User")
-        .update(updates)
-        .eq("user_id", user.user_id)
-        .select()
-        .single();
-
-      if (error) throw error;
+      const data = await api.updateProfile(user.user_id, {
+        name: name || undefined,
+        email: email || undefined,
+        dob: dob || undefined,
+        county: county || undefined,
+        ...(password && { password }),
+      });
 
       await refreshUser();
       toast({
@@ -124,12 +80,9 @@ export function Profile() {
         description: "Your changes have been saved successfully.",
       });
 
-      if (data) {
-        const profile = data as UserProfile;
-        setName(profile.name ?? "");
-        setEmail(profile.email ?? "");
-        setDob(profile.dob ?? "");
-      }
+      setName(data.name ?? "");
+      setEmail(data.email ?? "");
+      setDob(data.dob ?? "");
     } catch (err) {
       console.error("Failed to save profile:", err);
       toast({

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/api";
 
 export function Login() {
   const [email, setEmail] = useState("");
@@ -21,34 +21,8 @@ export function Login() {
     setSubmitting(true);
 
     try {
-      const { data, error } = await supabase
-        .from("User")
-        .select("user_id, password")
-        .eq("email", email.trim())
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!data) {
-        toast({
-          title: "Error",
-          description: "No account found with that email.",
-        });
-        setSubmitting(false);
-        return;
-      }
-
-      const storedPassword = (data as { user_id: string; password: string | null }).password;
-      if (password !== (storedPassword ?? "")) {
-        toast({
-          title: "Error",
-          description: "Incorrect password.",
-        });
-        setSubmitting(false);
-        return;
-      }
-
-      login((data as { user_id: string }).user_id);
+      const { user_id } = await api.login(email.trim(), password);
+      login(user_id);
       toast({
         title: "Logged in",
         description: "Welcome back!",
@@ -56,9 +30,10 @@ export function Login() {
       navigate("/profile");
     } catch (err) {
       console.error("Login failed:", err);
+      const message = err instanceof Error ? err.message : "Failed to log in. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to log in. Please try again.",
+        description: message,
       });
     } finally {
       setSubmitting(false);

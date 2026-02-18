@@ -14,7 +14,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { UTAH_COUNTIES } from "@/data/mockData";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/api";
 
 export function SignUp() {
   const [firstName, setFirstName] = useState("");
@@ -32,30 +32,15 @@ export function SignUp() {
     setSubmitting(true);
 
     try {
-      let countyId: number | null = null;
-      if (county) {
-        const { data: countyData } = await supabase
-          .from("county")
-          .select("county_id")
-          .eq("county_name", county)
-          .maybeSingle();
-        countyId = countyData?.county_id ?? null;
-      }
-
-      const userId = crypto.randomUUID();
-      const name = [firstName.trim(), surname.trim()].filter(Boolean).join(" ") || null;
-
-      const { error } = await supabase.from("User").insert({
-        user_id: userId,
-        name,
-        email: email.trim() || null,
-        password: password || null,
-        county_id: countyId,
+      const { user_id } = await api.signup({
+        firstName: firstName.trim(),
+        surname: surname.trim(),
+        email: email.trim(),
+        password,
+        county,
       });
 
-      if (error) throw error;
-
-      login(userId);
+      login(user_id);
       toast({
         title: "Account created",
         description: "Welcome to Utah Nexus!",
