@@ -1,5 +1,7 @@
 # Utah Nexus
 
+Repository layout: `frontend/` (React app), `backend/` (Supabase), `db/` (schema and seed SQL).
+
 ## App Summary
 
 Utah residents often receive fragmented, sometimes biased local news from multiple outlets. Utah Nexus solves this by aggregating Utah local news from multiple sources and presenting it in a balanced, easy-to-digest format. The primary user is a Utah resident who wants to stay informed about local issues—housing, the Great Salt Lake, education, air quality, tech growth, and public lands—without wading through conflicting narratives. Utah Nexus provides AI-generated summaries that highlight shared facts across sources, surfaces divergent narratives, and enables side-by-side comparison of coverage from Salt Lake Tribune, Deseret News, KSL, and Utah Policy. The product helps users form their own informed opinions by seeing the full picture.
@@ -9,9 +11,9 @@ Utah residents often receive fragmented, sometimes biased local news from multip
 | Layer | Technology |
 |-------|------------|
 | **Frontend** | React 19, Vite 7, TypeScript 5.9, Tailwind CSS, Radix UI, React Router |
-| **Backend** | Supabase (PostgREST API, PostgreSQL) |
+| **Backend** | Supabase (PostgREST API) |
 | **Database** | PostgreSQL (hosted on Supabase) |
-| **Authentication** | Supabase Auth (Anonymous sign-in for profile demo) |
+| **Authentication** | Email/password stored in User table, session in localStorage |
 | **External Services** | Supabase |
 
 ## Architecture Diagram
@@ -25,22 +27,19 @@ flowchart LR
     
     subgraph Supabase
         API[PostgREST API]
-        Auth[Supabase Auth]
         DB[(PostgreSQL)]
     end
     
     User -->|HTTPS| Frontend
     Frontend -->|REST/HTTPS| API
-    Frontend -->|Auth| Auth
     API -->|SQL| DB
-    Auth -->|Session| DB
 ```
 
 ## Prerequisites
 
-- **Node.js** 18+ ([Install](https://nodejs.org/))
-- **npm** (included with Node.js)
-- **Supabase account** ([Sign up](https://supabase.com/))
+- **Node.js** 18+ — [Official installation](https://nodejs.org/)
+- **npm** — included with Node.js
+- **Supabase account** — [Sign up](https://supabase.com/) (database is hosted; no local PostgreSQL required)
 
 Verify installation:
 
@@ -54,14 +53,16 @@ npm -v    # 9.x or higher
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/DrFunDip72/401-Milestone-6.git
-   cd 401-Milestone-6
+   git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git
+   cd YOUR_REPO
    ```
+
+   Replace with your team’s repo URL.
 
 2. **Install dependencies**
 
    ```bash
-   cd utah-nexus
+   cd frontend
    npm install
    ```
 
@@ -74,10 +75,11 @@ npm -v    # 9.x or higher
 4. **Configure environment variables**
 
    ```bash
+   cd frontend
    cp .env.example .env
    ```
 
-   Edit `.env` and set:
+   Edit `frontend/.env` and set:
 
    ```
    VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -87,18 +89,16 @@ npm -v    # 9.x or higher
 5. **Create the database**
 
    - In Supabase Dashboard, go to **SQL Editor**
-   - Run the contents of `db/schema.sql`
-   - Run the contents of `db/seed.sql`
-
-6. **Enable Anonymous Auth**
-
-   - In Supabase Dashboard, go to **Authentication** → **Providers**
-   - Enable **Anonymous Sign-Ins**
+   - Run the contents of `db/01_schema.sql` (creates tables)
+   - Run the contents of `db/02_seed.sql` (populates sample data)
+   - Run the contents of `db/03_fix-rls-and-county.sql` (enables Sign Up and County lookups)
 
 ## Running the Application
 
+Start the frontend (Supabase serves as the backend; no separate server to run):
+
 ```bash
-cd utah-nexus
+cd frontend
 npm run dev
 ```
 
@@ -106,13 +106,46 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ## Verifying the Vertical Slice
 
-The **Profile Save Changes** button demonstrates the full backend flow:
+The **Sign Up** and **Profile Save Changes** flow demonstrates the full backend: frontend connects to the backend (Supabase), updates the database, and reflects changes in the UI.
 
-1. Navigate to **Profile** (via header or `/profile`)
-2. Fill in Name, Email, Date of Birth, and Utah County
-3. Click **Save Changes**
-4. Confirm the success toast appears
-5. **Refresh the page** — the form should show your saved values
-6. (Optional) In Supabase Dashboard → **Table Editor** → `User`, verify your row exists
+1. Click **Sign Up** in the header.
+2. Fill in First Name, Surname, Email, Password, and County; click **Sign Up** — you should be redirected to Profile.
+3. **Confirm the database was updated:** In Supabase Dashboard → **Table Editor** → `User`, verify your new row exists.
+4. Click **Logout**, then **Login** with your email and password.
+5. You should see your Profile with saved data.
+6. Edit a field (e.g., Name) and click **Save Changes**.
+7. **Verify persistence:** Refresh the page — your changes should still be visible.
 
-This confirms: frontend → backend (Supabase) → database → updated value returned → UI reflects the change and persists after refresh.
+This confirms: connect to backend → update database → return updated value → show updated value in UI → change persists after refresh.
+
+---
+
+## Pushing to a new GitHub repo
+
+1. Create a new repository on GitHub (e.g. **utah-nexus** or **401-Milestone-6**). Do not add a README, .gitignore, or license (the project already has them).
+2. Add collaborators: **Settings → Collaborators → Add people** (invite your team and **taforlauracutler**).
+3. From your project root (the folder containing `frontend/`, `backend/`, and `db/`):
+
+   **If you already have a git repo** (e.g. from this project):
+
+   ```bash
+   git remote set-url origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
+   git add .
+   git status
+   git commit -m "Backend foundation: db, Sign Up, Profile, README"
+   git push -u origin main
+   ```
+
+   **If you do not have git yet:**
+
+   ```bash
+   git init
+   git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
+   git add .
+   git commit -m "Backend foundation: db, Sign Up, Profile, README"
+   git branch -M main
+   git push -u origin main
+   ```
+
+   Replace `YOUR_USERNAME/YOUR_REPO` with your GitHub username and repo name.
+4. **Deliverable:** Share the repo with **taforlauracutler** and paste the link to this README in your submission (e.g. `https://github.com/YourOrg/your-repo/blob/main/README.md`).
